@@ -35,9 +35,9 @@ def h1_pullback_frame(pullback_rows):
 def test_h1_pullback_requires_two_candle_rally_and_separate_rejection():
     from live_bot import find_h1_pullback
     f = h1_pullback_frame([
-        [1.0965,1.0978,1.0964,1.0976],
-        [1.0976,1.0984,1.0975,1.0982],
-        [1.0981,1.0983,1.0970,1.0974],
+        [1.0978,1.0990,1.0977,1.0988],
+        [1.0988,1.0992,1.0980,1.0990],
+        [1.0990,1.0991,1.0975,1.0978],
     ])
     result = find_h1_pullback(f)
     assert result is not None
@@ -59,5 +59,15 @@ def test_h1_wick_touch_without_two_candle_rally_is_rejected():
         [1.0980,1.0985,1.0964,1.0970],
         [1.0970,1.0972,1.0965,1.0968],
         [1.0968,1.0970,1.0960,1.0962],
+    ])
+    assert find_h1_pullback(f) is None
+
+
+def test_h1_shallow_pullback_is_rejected_even_with_two_rising_candles():
+    from live_bot import find_h1_pullback
+    f = h1_pullback_frame([
+        [1.0965,1.0978,1.0964,1.0976],
+        [1.0976,1.0984,1.0975,1.0982],
+        [1.0981,1.0983,1.0970,1.0974],
     ])
     assert find_h1_pullback(f) is None
