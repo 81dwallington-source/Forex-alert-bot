@@ -21,3 +21,27 @@ def test_m5_bos_requires_close_through_confirmed_swing():
 def test_no_bos_if_latest_candle_does_not_close_above_swing():
     f=frame(make_rows(1.104))
     assert find_m5_bos(f,"BUY") is None
+
+
+def h1_frame(pullback_open, pullback_high, pullback_low, pullback_close):
+    rows = [[1.1000,1.1010,1.0990,1.1000] for _ in range(38)]
+    # Strong bearish impulse closes below the preceding five-bar low.
+    rows.append([1.1000,1.1002,1.0960,1.0962])
+    rows.append([pullback_open,pullback_high,pullback_low,pullback_close])
+    idx = pd.date_range("2026-01-01T00:00:00Z", periods=len(rows), freq="1h")
+    return pd.DataFrame(rows,index=idx,columns=["open","high","low","close"],dtype=float)
+
+
+def test_h1_pullback_requires_opposing_candle_close_inside_zone():
+    from live_bot import find_h1_pullback
+    f = h1_frame(1.0965,1.0985,1.0964,1.0982)
+    result = find_h1_pullback(f)
+    assert result is not None
+    assert result["side"] == "SELL"
+    assert result["pullback_time"] == f.index[-1].isoformat()
+
+
+def test_h1_wick_overlap_without_close_inside_zone_is_not_pullback():
+    from live_bot import find_h1_pullback
+    f = h1_frame(1.0980,1.0985,1.0964,1.0970)
+    assert find_h1_pullback(f) is None
