@@ -295,7 +295,7 @@ function getLiveQuote(pair) {
     throw new Error("Live quote HTTP "+r.getResponseCode());
   const q=JSON.parse(r.getContentText()), mid=Number(q.mid), age=Number(q.quoteAgeSeconds);
   const stamp=parseTime(q.timestamp);
-  if (!(mid>0) || !isFinite(stamp) || age>120 || q.stale===true)
+  if (!(mid>0) || !isFinite(stamp) || !isFinite(age) || age>120 || q.stale===true)
     throw new Error("Live quote missing or stale");
   return {mid:mid,timestamp:stamp};
 }
