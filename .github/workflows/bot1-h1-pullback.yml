@@ -54,6 +54,8 @@ jobs:
           git add bot1/state.json bot1/signals.csv
           if ! git diff --cached --quiet; then
             git commit -m "Bot 1: save scan state and signal log"
+            git fetch origin main
+            git rebase origin/main
             git push
           else
             echo "No Bot 1 state changes."
