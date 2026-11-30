@@ -114,7 +114,7 @@ def find_h1_pullback(h1):
                 return {"side":"SELL", "impulse_time":h1.index[i].isoformat(),
                         "pullback_time":later.index[-1].isoformat(),
                         "zone_low":zone_low, "zone_high":zone_high,
-                        "origin_time":h1.index[i-5:i][opposing.index[-1:]].index[0].isoformat()}
+                        "origin_time":opposing.index[-1].isoformat()}
             continue
 
         # BUY mirror: pullback falls into the last bearish origin candle.
