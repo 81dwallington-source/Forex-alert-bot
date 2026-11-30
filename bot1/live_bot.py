@@ -52,7 +52,7 @@ def atr_series(f, period=14):
     return tr.rolling(period).mean()
 
 def find_h1_pullback(h1):
-    """Latest strong H1 candle breaks 5-bar structure; later H1 candle pulls back 38.2-70.5%."""
+    """Require a completed countertrend H1 candle to close inside the 38.2-70.5% retracement zone."""
     if len(h1) < 30:
         return None
     atr = atr_series(h1)
@@ -75,18 +75,22 @@ def find_h1_pullback(h1):
         move = float(row.high-row.low)
         if bull:
             zl, zh = float(row.high-0.705*move), float(row.high-0.382*move)
-            touched = ((later.low<=zh)&(later.high>=zl)).any()
+            # A mere wick overlap is not enough: require an opposing candle close in the zone.
+            valid = later[(later.close<later.open)&(later.close>=zl)&(later.close<=zh)]
             invalid = (later.close<row.low).any()
-            if touched and not invalid:
+            if not valid.empty and not invalid:
+                pullback_idx = valid.index[-1]
                 return {"side":"BUY","impulse_time":h1.index[i].isoformat(),
-                        "pullback_time":h1.index[-1].isoformat(),"zone_low":zl,"zone_high":zh}
+                        "pullback_time":pullback_idx.isoformat(),"zone_low":zl,"zone_high":zh}
             return None
         zl, zh = float(row.low+0.382*move), float(row.low+0.705*move)
-        touched = ((later.high>=zl)&(later.low<=zh)).any()
+        # A mere wick overlap is not enough: require an opposing candle close in the zone.
+        valid = later[(later.close>later.open)&(later.close>=zl)&(later.close<=zh)]
         invalid = (later.close>row.high).any()
-        if touched and not invalid:
+        if not valid.empty and not invalid:
+            pullback_idx = valid.index[-1]
             return {"side":"SELL","impulse_time":h1.index[i].isoformat(),
-                    "pullback_time":h1.index[-1].isoformat(),"zone_low":zl,"zone_high":zh}
+                    "pullback_time":pullback_idx.isoformat(),"zone_low":zl,"zone_high":zh}
         return None
     return None
 
