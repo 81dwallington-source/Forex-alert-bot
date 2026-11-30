@@ -53,15 +53,16 @@ def atr_series(f, period=14):
 
 def find_h1_pullback(h1):
     """
-    Require a visible H1 retracement swing, then an H1 rejection/continuation
-    candle before M5 BOS is allowed. A single countertrend candle is not enough.
+    Require a strong H1 displacement, its last opposing origin candle,
+    a genuine retest of that candle's full range, and a separate H1
+    rejection candle. Shallow fib-only retracements are never sufficient.
     """
     if len(h1) < 30:
         return None
     atr = atr_series(h1)
     last = len(h1) - 1
 
-    for i in range(last - 1, max(4, last - 10), -1):
+    for i in range(last - 2, max(5, last - 10), -1):
         impulse, a = h1.iloc[i], atr.iloc[i]
         if pd.isna(a) or a <= 0:
             continue
@@ -70,6 +71,7 @@ def find_h1_pullback(h1):
         body = abs(float(impulse.close - impulse.open))
         if span <= 0:
             continue
+
         bull = (impulse.close > impulse.open and body >= a
                 and (impulse.close-impulse.low)/span >= 0.75
                 and impulse.close > prior.high.max())
@@ -79,51 +81,56 @@ def find_h1_pullback(h1):
         if not bull and not bear:
             continue
 
+        # The origin is the last opposing candle immediately before the
+        # displacement, searched over the five completed candles preceding it.
+        if bear:
+            opposing = prior[prior.close > prior.open]
+        else:
+            opposing = prior[prior.close < prior.open]
+        if opposing.empty:
+            continue
+        origin = opposing.iloc[-1]
+        zone_low, zone_high = float(origin.low), float(origin.high)
+        if zone_high <= zone_low:
+            continue
+
         later = h1.iloc[i+1:last+1]
-        # Need at least two full H1 bars to form a pullback and a separate
-        # completed rejection candle. Never accept a one-candle retracement.
+        # At least two completed pullback candles plus a distinct rejection.
         if len(later) < 3 or len(later) > 6:
             return None
+        pull, reject = later.iloc[:-1], later.iloc[-1]
 
         if bear:
-            # Deep retracement: price must recover at least 61.8% of the
-            # impulse, but must not exceed the 78.6% invalidation boundary.
-            zone_low = float(impulse.low + 0.618*span)
-            zone_high = float(impulse.low + 0.786*span)
-            pull = later.iloc[:-1]
-            reject = later.iloc[-1]
+            # Price must rally back into the actual last bullish origin candle.
             rising = ((pull.close > pull.open).sum() >= 2
                       and pull.high.max() >= zone_low
-                      and pull.high.max() <= zone_high
+                      and pull.low.min() <= zone_high
                       and pull.high.iloc[-1] >= pull.high.iloc[-2])
             rejection = (reject.close < reject.open
                          and reject.close < pull.low.iloc[-1]
                          and reject.close > impulse.low)
-            invalid = (later.close > impulse.high).any()
+            invalid = (later.close > origin.high).any()
             if rising and rejection and not invalid:
                 return {"side":"SELL", "impulse_time":h1.index[i].isoformat(),
                         "pullback_time":later.index[-1].isoformat(),
-                        "zone_low":zone_low, "zone_high":zone_high}
-            return None
+                        "zone_low":zone_low, "zone_high":zone_high,
+                        "origin_time":h1.index[i-5:i][opposing.index[-1:]].index[0].isoformat()}
+            continue
 
-        # Bullish mirror: retrace 61.8%-78.6% down from the impulse high.
-        zone_low = float(impulse.high - 0.786*span)
-        zone_high = float(impulse.high - 0.618*span)
-        pull = later.iloc[:-1]
-        reject = later.iloc[-1]
+        # BUY mirror: pullback falls into the last bearish origin candle.
         falling = ((pull.close < pull.open).sum() >= 2
                    and pull.low.min() <= zone_high
-                   and pull.low.min() >= zone_low
+                   and pull.high.max() >= zone_low
                    and pull.low.iloc[-1] <= pull.low.iloc[-2])
         rejection = (reject.close > reject.open
                      and reject.close > pull.high.iloc[-1]
                      and reject.close < impulse.high)
-        invalid = (later.close < impulse.low).any()
+        invalid = (later.close < origin.low).any()
         if falling and rejection and not invalid:
             return {"side":"BUY", "impulse_time":h1.index[i].isoformat(),
                     "pullback_time":later.index[-1].isoformat(),
-                    "zone_low":zone_low, "zone_high":zone_high}
-        return None
+                    "zone_low":zone_low, "zone_high":zone_high,
+                    "origin_time":opposing.index[-1].isoformat()}
     return None
 
 def confirmed_pivots(f, side, lookback=36):
