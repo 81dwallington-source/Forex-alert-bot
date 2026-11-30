@@ -126,24 +126,29 @@ function getM5Bars() {
 }
 
 function getH1Bars(now) {
-  const key = "BOT1_H1_CACHE_V1";
-  const cached = BOT1_CACHE.get(key);
-  if (cached) return JSON.parse(cached);
-
-  const requests = BOT1_PAIRS.map(pair => ({
-    url: "https://biquote.io/api/" + pair + "/ohlc?interval=1h&limit=200",
-    muteHttpExceptions: true,
-    headers: {"User-Agent": "ForexBot1-H1Pullback-M5BOS/1.0"}
-  }));
-  const responses = UrlFetchApp.fetchAll(requests);
-  const out = {};
-  responses.forEach((r, i) => {
-    if (r.getResponseCode() < 200 || r.getResponseCode() >= 300)
-      throw new Error(BOT1_PAIRS[i] + " H1 HTTP " + r.getResponseCode());
-    out[BOT1_PAIRS[i]] = parseBars(r.getContentText());
+  const out = {}, missing = [];
+  BOT1_PAIRS.forEach(pair => {
+    const cached = BOT1_CACHE.get("BOT1_H1_" + pair);
+    if (cached) out[pair] = JSON.parse(cached);
+    else missing.push(pair);
   });
-  const packed = JSON.stringify(out);
-  if (packed.length < 95000) BOT1_CACHE.put(key, packed, 3300);
+  if (missing.length) {
+    const requests = missing.map(pair => ({
+      url: "https://biquote.io/api/" + pair + "/ohlc?interval=1h&limit=200",
+      muteHttpExceptions: true,
+      headers: {"User-Agent": "ForexBot1-H1Pullback-M5BOS/1.0"}
+    }));
+    const responses = UrlFetchApp.fetchAll(requests);
+    responses.forEach((r, i) => {
+      const pair = missing[i];
+      if (r.getResponseCode() < 200 || r.getResponseCode() >= 300)
+        throw new Error(pair + " H1 HTTP " + r.getResponseCode());
+      const bars = parseBars(r.getContentText());
+      out[pair] = bars;
+      const packed = JSON.stringify(bars);
+      if (packed.length < 95000) BOT1_CACHE.put("BOT1_H1_" + pair, packed, 3300);
+    });
+  }
   return out;
 }
 
