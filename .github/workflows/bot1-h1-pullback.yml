@@ -34,7 +34,7 @@ jobs:
         run: python -m pip install requests pandas pytest
       - name: Validate Bot 1
         run: |
-          python -m py_compile bot1/live_bot.py
+          python -m py_compile bot1/live_bot.py bot1/continuous_runner.py
           cd bot1 && pytest -q
       - name: Scan all pairs and send Telegram alerts
         env:
