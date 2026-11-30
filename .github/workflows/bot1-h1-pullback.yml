@@ -1,9 +1,9 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # GitHub Actions accepts a five-minute cron cadence. Actual start times can be delayed by GitHub.
+  # One long runner session scans every five minutes; restart every six hours.
   schedule:
-    - cron: "2-59/5 * * * *"
+    - cron: "7 */6 * * *"
   workflow_dispatch:
   push:
     paths:
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +40,12 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python bot1/live_bot.py
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            python bot1/continuous_runner.py
+          else
+            python bot1/live_bot.py
+          fi
       - name: Save Bot 1 state and signal log
         if: always()
         run: |
