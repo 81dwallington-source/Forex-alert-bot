@@ -52,45 +52,74 @@ def atr_series(f, period=14):
     return tr.rolling(period).mean()
 
 def find_h1_pullback(h1):
-    """Require a completed countertrend H1 candle to close inside the 38.2-70.5% retracement zone."""
+    """
+    Require a visible H1 retracement swing, then an H1 rejection/continuation
+    candle before M5 BOS is allowed. A single countertrend candle is not enough.
+    """
     if len(h1) < 30:
         return None
     atr = atr_series(h1)
-    last = len(h1)-1
-    for i in range(last-1, max(4,last-10), -1):
-        row, a = h1.iloc[i], atr.iloc[i]
+    last = len(h1) - 1
+
+    for i in range(last - 1, max(4, last - 10), -1):
+        impulse, a = h1.iloc[i], atr.iloc[i]
         if pd.isna(a) or a <= 0:
             continue
         prior = h1.iloc[i-5:i]
-        span, body = float(row.high-row.low), abs(float(row.close-row.open))
+        span = float(impulse.high - impulse.low)
+        body = abs(float(impulse.close - impulse.open))
         if span <= 0:
             continue
-        bull = row.close>row.open and body>=a and (row.close-row.low)/span>=0.75 and row.close>prior.high.max()
-        bear = row.close<row.open and body>=a and (row.high-row.close)/span>=0.75 and row.close<prior.low.min()
+        bull = (impulse.close > impulse.open and body >= a
+                and (impulse.close-impulse.low)/span >= 0.75
+                and impulse.close > prior.high.max())
+        bear = (impulse.close < impulse.open and body >= a
+                and (impulse.high-impulse.close)/span >= 0.75
+                and impulse.close < prior.low.min())
         if not bull and not bear:
             continue
+
         later = h1.iloc[i+1:last+1]
-        if later.empty or len(later)>6:
+        # Need at least two full H1 bars to form a pullback and a separate
+        # completed rejection candle. Never accept a one-candle retracement.
+        if len(later) < 3 or len(later) > 6:
             return None
-        move = float(row.high-row.low)
-        if bull:
-            zl, zh = float(row.high-0.705*move), float(row.high-0.382*move)
-            # A mere wick overlap is not enough: require an opposing candle close in the zone.
-            valid = later[(later.close<later.open)&(later.close>=zl)&(later.close<=zh)]
-            invalid = (later.close<row.low).any()
-            if not valid.empty and not invalid:
-                pullback_idx = valid.index[-1]
-                return {"side":"BUY","impulse_time":h1.index[i].isoformat(),
-                        "pullback_time":pullback_idx.isoformat(),"zone_low":zl,"zone_high":zh}
+
+        if bear:
+            zone_low = float(impulse.low + 0.382*span)
+            zone_high = float(impulse.low + 0.705*span)
+            pull = later.iloc[:-1]
+            reject = later.iloc[-1]
+            rising = ((pull.close > pull.open).sum() >= 2
+                      and pull.high.max() >= zone_low
+                      and pull.high.max() <= zone_high
+                      and pull.high.iloc[-1] >= pull.high.iloc[-2])
+            rejection = (reject.close < reject.open
+                         and reject.close < pull.low.iloc[-1]
+                         and reject.close > impulse.low)
+            invalid = (later.close > impulse.high).any()
+            if rising and rejection and not invalid:
+                return {"side":"SELL", "impulse_time":h1.index[i].isoformat(),
+                        "pullback_time":later.index[-1].isoformat(),
+                        "zone_low":zone_low, "zone_high":zone_high}
             return None
-        zl, zh = float(row.low+0.382*move), float(row.low+0.705*move)
-        # A mere wick overlap is not enough: require an opposing candle close in the zone.
-        valid = later[(later.close>later.open)&(later.close>=zl)&(later.close<=zh)]
-        invalid = (later.close>row.high).any()
-        if not valid.empty and not invalid:
-            pullback_idx = valid.index[-1]
-            return {"side":"SELL","impulse_time":h1.index[i].isoformat(),
-                    "pullback_time":pullback_idx.isoformat(),"zone_low":zl,"zone_high":zh}
+
+        zone_low = float(impulse.high - 0.705*span)
+        zone_high = float(impulse.high - 0.382*span)
+        pull = later.iloc[:-1]
+        reject = later.iloc[-1]
+        falling = ((pull.close < pull.open).sum() >= 2
+                   and pull.low.min() <= zone_high
+                   and pull.low.min() >= zone_low
+                   and pull.low.iloc[-1] <= pull.low.iloc[-2])
+        rejection = (reject.close > reject.open
+                     and reject.close > pull.high.iloc[-1]
+                     and reject.close < impulse.high)
+        invalid = (later.close < impulse.low).any()
+        if falling and rejection and not invalid:
+            return {"side":"BUY", "impulse_time":h1.index[i].isoformat(),
+                    "pullback_time":later.index[-1].isoformat(),
+                    "zone_low":zone_low, "zone_high":zone_high}
         return None
     return None
 
