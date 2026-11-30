@@ -1,9 +1,9 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # One long runner session scans every five minutes; restart every six hours.
+  # GitHub's best-effort scheduler starts one scan every five minutes.
   schedule:
-    - cron: "7 */6 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -16,13 +16,12 @@ permissions:
 
 concurrency:
   group: bot1-h1-pullback-live
-  # Never kill an active scan just because GitHub starts another run late.
   cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,12 +39,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            python bot1/continuous_runner.py
-          else
-            python bot1/live_bot.py
-          fi
+        run: python bot1/live_bot.py
       - name: Save Bot 1 state and signal log
         if: always()
         run: |
