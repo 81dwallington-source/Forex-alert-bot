@@ -1,1 +1,2 @@
 signal_time_utc,pair,direction,entry,stop_loss,take_profit,risk_pips,rr,h1_impulse_time,h1_pullback_time,m5_bos_level,source
+2026-11-30T16:15:00+00:00,EURUSD,SELL,1.08732,1.08868,1.08528,13.6,1.5,2026-11-30T09:00:00+00:00,2026-11-30T15:00:00+00:00,1.08766,BiQuote public OHLC/live quote; not broker verified
