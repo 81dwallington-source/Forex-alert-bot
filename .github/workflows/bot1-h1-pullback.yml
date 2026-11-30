@@ -16,12 +16,13 @@ permissions:
 
 concurrency:
   group: bot1-h1-pullback-live
-  cancel-in-progress: true
+  # Never kill an active scan just because GitHub starts another run late.
+  cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
