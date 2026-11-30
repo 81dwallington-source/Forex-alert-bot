@@ -254,9 +254,9 @@ def scan():
             msg=(f"🚨 BOT 1 — {s['side']} {pair}\nEntry: {s['entry']:.6f}\n"
                  f"Stop loss: {s['sl']:.6f}\nTake profit: {s['tp']:.6f}\n"
                  f"Risk: {s['risk_pips']:.1f} pips | R:R 1:1.5\n"
-                 f"H1 origin zone retested: {s['zone_low']:.6f} to {s['zone_high']:.6f}\\n"
-                 f"Origin candle: {s['origin_time']}\\n"
-                 f"M5 mini BOS close: {s['bos_level']:.6f}\\n"
+                 f"H1 origin zone retested: {s['zone_low']:.6f} to {s['zone_high']:.6f}\n"
+                 f"Origin candle: {s['origin_time']}\n"
+                 f"M5 mini BOS close: {s['bos_level']:.6f}\n"
                  f"Signal candle: {s['candle_time']}\nLive quote: {mid:.6f} ({age:.0f}s old)\n"
                  "Signal only. BiQuote prices are public-feed estimates, not broker-verified.")
             send_telegram(msg); append_signal(s)
