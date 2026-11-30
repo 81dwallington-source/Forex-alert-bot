@@ -86,8 +86,10 @@ def find_h1_pullback(h1):
             return None
 
         if bear:
-            zone_low = float(impulse.low + 0.382*span)
-            zone_high = float(impulse.low + 0.705*span)
+            # Deep retracement: price must recover at least 61.8% of the
+            # impulse, but must not exceed the 78.6% invalidation boundary.
+            zone_low = float(impulse.low + 0.618*span)
+            zone_high = float(impulse.low + 0.786*span)
             pull = later.iloc[:-1]
             reject = later.iloc[-1]
             rising = ((pull.close > pull.open).sum() >= 2
@@ -104,8 +106,9 @@ def find_h1_pullback(h1):
                         "zone_low":zone_low, "zone_high":zone_high}
             return None
 
-        zone_low = float(impulse.high - 0.705*span)
-        zone_high = float(impulse.high - 0.382*span)
+        # Bullish mirror: retrace 61.8%-78.6% down from the impulse high.
+        zone_low = float(impulse.high - 0.786*span)
+        zone_high = float(impulse.high - 0.618*span)
         pull = later.iloc[:-1]
         reject = later.iloc[-1]
         falling = ((pull.close < pull.open).sum() >= 2
