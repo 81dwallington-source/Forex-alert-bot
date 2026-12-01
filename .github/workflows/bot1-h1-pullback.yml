@@ -1,7 +1,7 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # GitHub's best-effort scheduler starts one scan every five minutes.
+  # GitHub's scheduler is best-effort; this requests one scan every five minutes.
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -49,8 +49,10 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Bot 1: save scan state and signal log"
             git fetch origin main
-            git rebase origin/main
-            git push
+            # Another scan may have updated state after this run checked out.
+            # Prefer this run's newly generated state when replaying its commit.
+            git rebase -X theirs origin/main
+            git push origin HEAD:main
           else
             echo "No Bot 1 state changes."
           fi
