@@ -1,9 +1,10 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # GitHub's scheduler is best-effort; this requests one scan every five minutes.
+  # Offset away from minute 00 to reduce GitHub Actions scheduler congestion.
+  # GitHub's scheduler remains best-effort; this requests a scan every five minutes.
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
   push:
     paths:
