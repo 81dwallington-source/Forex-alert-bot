@@ -1,15 +1,16 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # Offset away from minute 00 to reduce GitHub Actions scheduler congestion.
-  # GitHub's scheduler remains best-effort; this requests a scan every five minutes.
+  # One long-lived Actions session scans every five minutes internally.
+  # Restart every six hours, leaving 15 minutes before the next session.
   schedule:
-    - cron: "2-59/5 * * * *"
+    - cron: "2 */6 * * *"
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/bot1-h1-pullback.yml"
       - "bot1/live_bot.py"
+      - "bot1/continuous_runner.py"
       - "bot1/test_bot1.py"
 
 permissions:
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,11 +37,11 @@ jobs:
         run: |
           python -m py_compile bot1/live_bot.py bot1/continuous_runner.py
           cd bot1 && pytest -q
-      - name: Scan all pairs and send Telegram alerts
+      - name: Scan all pairs every five minutes and send Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python bot1/live_bot.py
+        run: python bot1/continuous_runner.py
       - name: Save Bot 1 state and signal log
         if: always()
         run: |
@@ -50,8 +51,6 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Bot 1: save scan state and signal log"
             git fetch origin main
-            # Another scan may have updated state after this run checked out.
-            # Prefer this run's newly generated state when replaying its commit.
             git rebase -X theirs origin/main
             git push origin HEAD:main
           else
