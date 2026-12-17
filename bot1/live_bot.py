@@ -204,26 +204,6 @@ def structural_stop(m5, side, entry, pair, atr):
     target=entry+1.5*risk if side=="BUY" else entry-1.5*risk
     return stop,target,risk,pivot
 
-def build_signal(pair,m5,h1):
-    setup=find_h1_pullback(h1)
-    if not setup:
-        return None
-    bos=find_m5_retest_entry(m5,setup["side"],pair)
-    if not bos:
-        return None
-    atr=float(atr_series(m5).iloc[-1])
-    if pd.isna(atr) or atr<=0 or abs(bos["bos_close"]-bos["level"])>atr:
-        return None
-    stopdata=structural_stop(m5,setup["side"],bos["entry"],pair,atr)
-    if not stopdata:
-        return None
-    sl,tp,risk,pivot=stopdata
-    return {"pair":pair,"side":setup["side"],"entry":bos["entry"],"sl":sl,"tp":tp,
-            "risk_pips":risk/pip_size(pair),"bos_level":bos["level"],"bos_close":bos["bos_close"],
-            "bos_candle_time":bos["bos_time"],"pivot":pivot,"impulse_time":setup["impulse_time"],
-            "pullback_time":setup["pullback_time"],"origin_time":setup["origin_time"],
-            "zone_low":setup["zone_low"],"zone_high":setup["zone_high"],"candle_time":bos["entry_time"]}
-
 def live_quote(pair):
     r=SESSION.get(f"https://biquote.io/api/{pair}",params={"allowStale":"false"},timeout=15)
     r.raise_for_status()
