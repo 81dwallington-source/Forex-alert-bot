@@ -14,7 +14,9 @@ def test_pip_size():
     assert pip_size("USDJPY")==0.01
 
 def test_m5_bos_requires_close_through_confirmed_swing():
-    f=frame(make_rows(1.108))
+    rows=make_rows(1.108)
+    rows.append([1.102,1.104,1.100,1.101])  # later retest candle; BOS is now the prior close
+    f=frame(rows)
     result=find_m5_bos(f,"BUY")
     assert result is not None and result["close"]>result["level"]
 
