@@ -144,19 +144,52 @@ def confirmed_pivots(f, side, lookback=36):
     return list(reversed(found))
 
 def find_m5_bos(m5, side):
-    """Latest completed M5 candle must close through a confirmed local swing."""
-    if len(m5)<20:
-        return None
-    cur,prev=m5.iloc[-1],m5.iloc[-2]
-    if side=="BUY":
-        for level in confirmed_pivots(m5.iloc[:-1],"HIGH"):
-            if prev.close<=level and cur.close>level and cur.close>cur.open:
-                return {"level":level,"close":float(cur.close),"candle_time":m5.index[-1].isoformat()}
-    else:
-        for level in confirmed_pivots(m5.iloc[:-1],"LOW"):
-            if prev.close>=level and cur.close<level and cur.close<cur.open:
-                return {"level":level,"close":float(cur.close),"candle_time":m5.index[-1].isoformat()}
+    """Find a recent completed M5 break; setup only, not an entry."""
+    if len(m5)<20: return None
+    history=m5.iloc[:-1]
+    pivots=confirmed_pivots(history.iloc[:-1],"HIGH" if side=="BUY" else "LOW")
+    for j in range(len(history)-1, max(1,len(history)-7), -1):
+        cur,prev=history.iloc[j],history.iloc[j-1]
+        for level in pivots:
+            if side=="BUY" and prev.close<=level and cur.close>level and cur.close>cur.open:
+                return {"level":float(level),"bos_close":float(cur.close),"bos_time":history.index[j].isoformat()}
+            if side=="SELL" and prev.close>=level and cur.close<level and cur.close<cur.open:
+                return {"level":float(level),"bos_close":float(cur.close),"bos_time":history.index[j].isoformat()}
     return None
+
+def find_m5_retest_entry(m5, side, pair):
+    """Only enter after a later M5 candle retests the broken swing and rejects it."""
+    if len(m5)<22: return None
+    atr=float(atr_series(m5).iloc[-1])
+    if pd.isna(atr) or atr<=0: return None
+    bos=find_m5_bos(m5,side)
+    if not bos: return None
+    candle=m5.iloc[-1]; level=bos["level"]
+    tolerance=max(0.10*atr,pip_size(pair))
+    if side=="SELL":
+        valid=candle.high>=level-tolerance and candle.close<candle.open and candle.close<level
+    else:
+        valid=candle.low<=level+tolerance and candle.close>candle.open and candle.close>level
+    if not valid: return None
+    return {**bos,"entry":float(candle.close),"entry_time":m5.index[-1].isoformat()}
+
+def build_signal(pair,m5,h1):
+    setup=find_h1_pullback(h1)
+    if not setup: return None
+    pullback_close=pd.Timestamp(setup["pullback_time"])+pd.Timedelta(hours=1)
+    if m5.index[-1]<pullback_close: return None
+    bos=find_m5_retest_entry(m5,setup["side"],pair)
+    if not bos: return None
+    atr=float(atr_series(m5).iloc[-1])
+    if pd.isna(atr) or atr<=0 or abs(bos["bos_close"]-bos["level"])>atr: return None
+    stopdata=structural_stop(m5,setup["side"],bos["entry"],pair,atr)
+    if not stopdata: return None
+    sl,tp,risk,pivot=stopdata
+    return {"pair":pair,"side":setup["side"],"entry":bos["entry"],"sl":sl,"tp":tp,
+            "risk_pips":risk/pip_size(pair),"bos_level":bos["level"],"bos_close":bos["bos_close"],
+            "bos_candle_time":bos["bos_time"],"pivot":pivot,"impulse_time":setup["impulse_time"],
+            "pullback_time":setup["pullback_time"],"origin_time":setup["origin_time"],
+            "zone_low":setup["zone_low"],"zone_high":setup["zone_high"],"candle_time":bos["entry_time"]}
 
 def structural_stop(m5, side, entry, pair, atr):
     pivots=confirmed_pivots(m5.iloc[:-1],"LOW" if side=="BUY" else "HIGH")
@@ -256,7 +289,9 @@ def scan():
                  f"Risk: {s['risk_pips']:.1f} pips | R:R 1:1.5\n"
                  f"H1 origin zone retested: {s['zone_low']:.6f} to {s['zone_high']:.6f}\n"
                  f"Origin candle: {s['origin_time']}\n"
-                 f"M5 mini BOS close: {s['bos_level']:.6f}\n"
+                 f"M5 BOS swing level: {s['bos_level']:.6f}\n"
+                 f"M5 BOS candle close: {s['bos_close']:.6f} ({s['bos_candle_time']})\n"
+                 f"M5 retest/rejection entry candle: {s['candle_time']}\n"
                  f"Signal candle: {s['candle_time']}\nLive quote: {mid:.6f} ({age:.0f}s old)\n"
                  "Signal only. BiQuote prices are public-feed estimates, not broker-verified.")
             send_telegram(msg); append_signal(s)
