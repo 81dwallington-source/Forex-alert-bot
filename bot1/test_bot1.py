@@ -18,7 +18,7 @@ def test_m5_bos_requires_close_through_confirmed_swing():
     rows.append([1.102,1.104,1.100,1.101])  # later retest candle; BOS is now the prior close
     f=frame(rows)
     result=find_m5_bos(f,"BUY")
-    assert result is not None and result["close"]>result["level"]
+    assert result is not None and result["bos_close"]>result["level"]
 
 def test_no_bos_if_latest_candle_does_not_close_above_swing():
     f=frame(make_rows(1.104))
