@@ -208,24 +208,21 @@ def build_signal(pair,m5,h1):
     setup=find_h1_pullback(h1)
     if not setup:
         return None
-    pullback_close=pd.Timestamp(setup["pullback_time"])+pd.Timedelta(hours=1)
-    if m5.index[-1]<pullback_close:
-        return None
-    bos=find_m5_bos(m5,setup["side"])
+    bos=find_m5_retest_entry(m5,setup["side"],pair)
     if not bos:
         return None
     atr=float(atr_series(m5).iloc[-1])
-    if pd.isna(atr) or atr<=0 or abs(bos["close"]-bos["level"])>atr:
+    if pd.isna(atr) or atr<=0 or abs(bos["bos_close"]-bos["level"])>atr:
         return None
-    stopdata=structural_stop(m5,setup["side"],bos["close"],pair,atr)
+    stopdata=structural_stop(m5,setup["side"],bos["entry"],pair,atr)
     if not stopdata:
         return None
     sl,tp,risk,pivot=stopdata
-    return {"pair":pair,"side":setup["side"],"entry":bos["close"],"sl":sl,"tp":tp,
-            "risk_pips":risk/pip_size(pair),"bos_level":bos["level"],"pivot":pivot,
-            "impulse_time":setup["impulse_time"],"pullback_time":setup["pullback_time"],
-            "origin_time":setup["origin_time"],"zone_low":setup["zone_low"],
-            "zone_high":setup["zone_high"],"candle_time":bos["candle_time"]}
+    return {"pair":pair,"side":setup["side"],"entry":bos["entry"],"sl":sl,"tp":tp,
+            "risk_pips":risk/pip_size(pair),"bos_level":bos["level"],"bos_close":bos["bos_close"],
+            "bos_candle_time":bos["bos_time"],"pivot":pivot,"impulse_time":setup["impulse_time"],
+            "pullback_time":setup["pullback_time"],"origin_time":setup["origin_time"],
+            "zone_low":setup["zone_low"],"zone_high":setup["zone_high"],"candle_time":bos["entry_time"]}
 
 def live_quote(pair):
     r=SESSION.get(f"https://biquote.io/api/{pair}",params={"allowStale":"false"},timeout=15)
