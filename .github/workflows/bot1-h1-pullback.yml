@@ -1,10 +1,10 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # One long-lived Actions session scans every five minutes internally.
-  # Restart every six hours, leaving 15 minutes before the next session.
+  # Two four-hour blocks cover the London session (08:00–16:00 Europe/London).
+  # UTC start times are paired with timezone-aware waiting in continuous_runner.py.
   schedule:
-    - cron: "2 */6 * * *"
+    - cron: "0 7,11 * * 1-5"
   workflow_dispatch:
   push:
     paths:
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:
