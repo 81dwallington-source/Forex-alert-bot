@@ -1,3 +1,4 @@
 signal_time_utc,pair,direction,entry,stop_loss,take_profit,risk_pips,rr,h1_impulse_time,h1_pullback_time,m5_bos_level,source
 2026-11-30T16:15:00+00:00,EURUSD,SELL,1.08732,1.08868,1.08528,13.6,1.5,2026-11-30T09:00:00+00:00,2026-11-30T15:00:00+00:00,1.08766,BiQuote public OHLC/live quote; not broker verified
 2026-11-30T16:30:00+00:00,GBPUSD,SELL,1.301965,1.303355,1.29988,13.9,1.5,2026-11-30T14:00:00+00:00,2026-11-30T15:00:00+00:00,1.302265,BiQuote public OHLC/live quote; not broker verified
+2026-12-17T16:20:00+00:00,EURCHF,SELL,0.930225,0.931935,0.92766,17.1,1.5,2026-12-17T09:00:00+00:00,2026-12-17T15:00:00+00:00,0.930475,BiQuote public OHLC/live quote; not broker verified
