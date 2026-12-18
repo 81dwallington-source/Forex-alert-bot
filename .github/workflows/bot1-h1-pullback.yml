@@ -36,7 +36,6 @@ jobs:
           cd bot1 && pytest -q
 
   scan:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
