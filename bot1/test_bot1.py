@@ -120,3 +120,9 @@ def test_m5_bos_must_happen_after_h1_pullback_confirmation():
     assert not m5_bos_after_h1_confirmation(
         {"bos_time": "2026-12-18T09:55:00+00:00"}, pullback_time
     )
+
+
+def test_bot1_pair_universe_has_28_unique_pairs():
+    from live_bot import PAIRS
+    assert len(PAIRS) == 28
+    assert len(set(PAIRS)) == 28
