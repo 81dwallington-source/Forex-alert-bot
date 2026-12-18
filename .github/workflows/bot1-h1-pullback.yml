@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   validate:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +36,6 @@ jobs:
           cd bot1 && pytest -q
 
   scan:
-    needs: validate
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
