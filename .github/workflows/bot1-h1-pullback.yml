@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: bot1-h1-pullback-live
+  group: bot1-london-five-minute-v2
   cancel-in-progress: false
 
 jobs:
