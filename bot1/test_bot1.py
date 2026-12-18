@@ -108,3 +108,15 @@ def test_london_session_gate_is_weekday_0800_to_1600_and_dst_aware():
     assert not in_london_session(datetime(2026, 12, 18, 16, 0, tzinfo=london))
     assert not in_london_session(datetime(2026, 12, 19, 10, 0, tzinfo=london))
     assert in_london_session(datetime(2026, 7, 20, 8, 0, tzinfo=london))
+
+
+def test_m5_bos_must_happen_after_h1_pullback_confirmation():
+    from live_bot import m5_bos_after_h1_confirmation
+
+    pullback_time = "2026-12-18T09:00:00+00:00"
+    assert m5_bos_after_h1_confirmation(
+        {"bos_time": "2026-12-18T10:00:00+00:00"}, pullback_time
+    )
+    assert not m5_bos_after_h1_confirmation(
+        {"bos_time": "2026-12-18T09:55:00+00:00"}, pullback_time
+    )
