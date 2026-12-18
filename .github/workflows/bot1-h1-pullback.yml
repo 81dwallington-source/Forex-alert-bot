@@ -1,16 +1,15 @@
 name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
-  # Two four-hour blocks cover the London session (08:00–16:00 Europe/London).
-  # UTC start times are paired with timezone-aware waiting in continuous_runner.py.
+  # UTC window deliberately covers both GMT and BST. live_bot.py applies
+  # the exact Europe/London weekday 08:00–16:00 gate.
   schedule:
-    - cron: "0 7,11 * * 1-5"
+    - cron: "*/5 6-15 * * 1-5"
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/bot1-h1-pullback.yml"
       - "bot1/live_bot.py"
-      - "bot1/continuous_runner.py"
       - "bot1/test_bot1.py"
 
 permissions:
@@ -21,9 +20,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scan:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install requests pandas pytest
+      - name: Validate Bot 1
+        run: |
+          python -m py_compile bot1/live_bot.py
+          cd bot1 && pytest -q
+
+  scan:
+    needs: validate
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,16 +47,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: python -m pip install requests pandas pytest
-      - name: Validate Bot 1
-        run: |
-          python -m py_compile bot1/live_bot.py bot1/continuous_runner.py
-          cd bot1 && pytest -q
-      - name: Scan all pairs every five minutes and send Telegram alerts
+        run: python -m pip install requests pandas
+      - name: Scan all pairs and send confirmed Telegram alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python bot1/continuous_runner.py
+        run: python bot1/live_bot.py
       - name: Save Bot 1 state and signal log
         if: always()
         run: |
