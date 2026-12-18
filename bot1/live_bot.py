@@ -175,13 +175,19 @@ def find_m5_retest_entry(m5, side, pair):
     if not valid: return None
     return {**bos,"entry":float(candle.close),"entry_time":m5.index[-1].isoformat()}
 
+def m5_bos_after_h1_confirmation(bos, pullback_time):
+    """Require the M5 break to occur after the completed H1 pullback/rejection."""
+    confirmed_at = pd.Timestamp(pullback_time) + pd.Timedelta(hours=1)
+    return pd.Timestamp(bos["bos_time"]) >= confirmed_at
+
+
 def build_signal(pair,m5,h1):
     setup=find_h1_pullback(h1)
     if not setup: return None
     pullback_close=pd.Timestamp(setup["pullback_time"])+pd.Timedelta(hours=1)
     if m5.index[-1]<pullback_close: return None
     bos=find_m5_retest_entry(m5,setup["side"],pair)
-    if not bos: return None
+    if not bos or not m5_bos_after_h1_confirmation(bos, setup["pullback_time"]): return None
     atr=float(atr_series(m5).iloc[-1])
     if pd.isna(atr) or atr<=0 or abs(bos["bos_close"]-bos["level"])>atr: return None
     stopdata=structural_stop(m5,setup["side"],bos["entry"],pair,atr)
