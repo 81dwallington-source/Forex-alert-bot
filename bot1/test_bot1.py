@@ -94,3 +94,17 @@ def test_h1_buy_requires_retest_of_last_bearish_origin_candle():
     assert result["zone_low"] == 1.0995
     assert result["zone_high"] == 1.1010
     assert result["origin_time"] == f.index[38].isoformat()
+
+
+def test_london_session_gate_is_weekday_0800_to_1600_and_dst_aware():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from live_bot import in_london_session
+
+    london = ZoneInfo("Europe/London")
+    assert in_london_session(datetime(2026, 12, 18, 8, 0, tzinfo=london))
+    assert in_london_session(datetime(2026, 12, 18, 15, 59, tzinfo=london))
+    assert not in_london_session(datetime(2026, 12, 18, 7, 59, tzinfo=london))
+    assert not in_london_session(datetime(2026, 12, 18, 16, 0, tzinfo=london))
+    assert not in_london_session(datetime(2026, 12, 19, 10, 0, tzinfo=london))
+    assert in_london_session(datetime(2026, 7, 20, 8, 0, tzinfo=london))
