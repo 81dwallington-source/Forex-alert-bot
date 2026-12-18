@@ -1,7 +1,9 @@
 """Bot 1: H1 impulse pullback + M5 mini break of structure. Signal-only."""
 from __future__ import annotations
 import csv, json, os
+from datetime import datetime, time as clock_time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
@@ -243,9 +245,34 @@ def send_telegram(message):
     if not r.json().get("ok"):
         raise RuntimeError("Telegram did not confirm delivery")
 
+def in_london_session(now=None):
+    """True only on weekdays from 08:00 inclusive to 16:00 exclusive in London time."""
+    now = now or datetime.now(ZoneInfo("Europe/London"))
+    return now.weekday() < 5 and clock_time(8, 0) <= now.timetz().replace(tzinfo=None) < clock_time(16, 0)
+
+
+def validate_telegram():
+    """Fail visibly before scanning if the Telegram token or destination is unusable."""
+    if not TOKEN or not CHAT_ID:
+        raise RuntimeError("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID Actions secret")
+    me = SESSION.get(f"https://api.telegram.org/bot{TOKEN}/getMe", timeout=15)
+    me.raise_for_status()
+    if not me.json().get("ok"):
+        raise RuntimeError("Telegram bot token validation failed")
+    chat = SESSION.get(f"https://api.telegram.org/bot{TOKEN}/getChat",
+                       params={"chat_id": CHAT_ID}, timeout=15)
+    chat.raise_for_status()
+    if not chat.json().get("ok"):
+        raise RuntimeError("Telegram chat validation failed")
+
+
 def scan():
+    if not in_london_session():
+        print("Bot 1 idle: outside London weekday session (08:00–16:00 Europe/London).", flush=True)
+        return
     if (HERE/"STOP").exists():
         print("BOT 1 paused: STOP file exists"); return
+    validate_telegram()
     state=load_state(); sent=errors=0
     for pair in PAIRS:
         try:
@@ -278,6 +305,8 @@ def scan():
             errors+=1; print(f"{pair}: {type(e).__name__}: {e}",flush=True)
     state["last_scan_utc"]=utc_now().isoformat(); save_state(state)
     print(f"Bot 1 scan complete: pairs={len(PAIRS)}, alerts={sent}, errors={errors}",flush=True)
+    if errors == len(PAIRS):
+        raise RuntimeError(f"All {len(PAIRS)} pair scans failed; check feed/API connectivity")
 
 if __name__=="__main__":
     scan()
