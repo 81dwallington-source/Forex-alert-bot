@@ -311,8 +311,8 @@ def scan():
             errors+=1; print(f"{pair}: {type(e).__name__}: {e}",flush=True)
     state["last_scan_utc"]=utc_now().isoformat(); save_state(state)
     print(f"Bot 1 scan complete: pairs={len(PAIRS)}, alerts={sent}, errors={errors}",flush=True)
-    if errors == len(PAIRS):
-        raise RuntimeError(f"All {len(PAIRS)} pair scans failed; check feed/API connectivity")
+    if errors:
+        raise RuntimeError(f"{errors}/{len(PAIRS)} pair scans failed; inspect the per-pair errors above")
 
 if __name__=="__main__":
     scan()
