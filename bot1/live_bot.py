@@ -272,6 +272,10 @@ def validate_telegram():
         raise RuntimeError("Telegram chat validation failed")
 
 
+class SignalRejected(Exception):
+    """A valid setup was filtered out by a final confirmation check."""
+
+
 def scan():
     if not in_london_session():
         print("Bot 1 idle: outside London weekday session (08:00–16:00 Europe/London).", flush=True)
@@ -290,10 +294,10 @@ def scan():
             mid,qt,age=live_quote(pair)
             close_time=pd.Timestamp(s["candle_time"])+pd.Timedelta(minutes=5)
             if qt<close_time:
-                raise ValueError("Live quote predates M5 signal close")
+                raise SignalRejected("live quote predates M5 signal close")
             atr=float(atr_series(m5).iloc[-1])
             if abs(mid-s["entry"])>0.20*atr:
-                raise ValueError("Price moved too far from confirmed M5 close")
+                raise SignalRejected("price moved too far from confirmed M5 close")
             msg=(f"🚨 BOT 1 — {s['side']} {pair}\nEntry: {s['entry']:.6f}\n"
                  f"Stop loss: {s['sl']:.6f}\nTake profit: {s['tp']:.6f}\n"
                  f"Risk: {s['risk_pips']:.1f} pips | R:R 1:1.5\n"
@@ -304,9 +308,12 @@ def scan():
                  f"M5 retest/rejection entry candle: {s['candle_time']}\n"
                  f"Signal candle: {s['candle_time']}\nLive quote: {mid:.6f} ({age:.0f}s old)\n"
                  "Signal only. BiQuote prices are public-feed estimates, not broker-verified.")
-            send_telegram(msg); append_signal(s)
+            send_telegram(msg)
             state["last_signal_by_pair"][pair]=s["candle_time"]; sent+=1
+            append_signal(s)
             print(f"{pair}: {s['side']} alert delivered",flush=True)
+        except SignalRejected as e:
+            print(f"{pair}: signal rejected by final live-price check: {e}",flush=True)
         except Exception as e:
             errors+=1; print(f"{pair}: {type(e).__name__}: {e}",flush=True)
     state["last_scan_utc"]=utc_now().isoformat(); save_state(state)
