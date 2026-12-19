@@ -39,7 +39,17 @@ function testBot1Telegram() {
   Logger.log("Telegram accepted the test message.");
 }
 
+function isBot1LondonSession() {
+  const day = Number(Utilities.formatDate(new Date(), "Europe/London", "u"));
+  const clock = Utilities.formatDate(new Date(), "Europe/London", "HH:mm");
+  return day >= 1 && day <= 5 && clock >= "08:00" && clock < "16:00";
+}
+
 function runBot1() {
+  if (!isBot1LondonSession()) {
+    Logger.log("Bot 1 idle: outside London weekday session (08:00–16:00 Europe/London).");
+    return;
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) {
     Logger.log("Previous Bot 1 scan still running; this trigger skipped.");
