@@ -2,10 +2,10 @@ name: Bot 1 — H1 Pullback M5 Mini BOS
 
 on:
   # Bot 1 only. GitHub cron runs in UTC; Python enforces the London weekday session.
-  # GitHub cron runs in UTC. Include both possible UK session hours;
-  # live_bot.py enforces the exact Europe/London weekday 08:00–16:00 gate.
+  # Run every five minutes on weekdays; live_bot.py enforces the exact
+  # Europe/London 08:00–16:00 session, including GMT/BST changes.
   schedule:
-    - cron: "*/5 7-16 * * 1-5"
+    - cron: "*/5 * * * 1-5"
   workflow_dispatch:
   push:
     paths:
